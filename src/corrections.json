@@ -1,0 +1,28 @@
+{
+ "db": {},
+ "recipes": {
+  "devils-mint": {
+   "cat": "Cake Mix Cookies",
+   "id": "devils-mint",
+   "ings": [
+    {
+     "eq": "",
+     "grp": "wet",
+     "k": "egg",
+     "note": "",
+     "q": "2",
+     "u": "each"
+    }
+   ],
+   "margin": 3,
+   "notes": "workflow test",
+   "pairs": [],
+   "src": "IMG_9982",
+   "steps": [
+    "Mix"
+   ],
+   "title": "Devil's Food & Mint (candy cane)"
+  }
+ },
+ "removed": []
+}

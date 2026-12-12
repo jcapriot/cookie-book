@@ -13,23 +13,12 @@ The number in each recipe's *Notebook margin* line is the small number written b
 **Wet**
 
 - 2 eggs
-- 1/2 cup unsalted butter (1 stick)
-- 1 tsp peppermint extract
-
-**Dry**
-
-- 1 box devil's food cake mix (15.25 oz)
-- 2 tbsp cocoa powder
-- 1 cup candy canes, crushed
 
 **Steps**
 
-1. Mix wet, cream
-2. Separate bowl, mix dry
-3. Combine dry into wet
-4. Bake 375°F 10 min (until done)
+1. Mix
 
-> ⚠️ The amount of crushed candy cane is partly inked out; it reads "1 cup".
+> workflow test
 
 ### Red Velvet + Cream Cheese Frosting
 
