@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie Book</title>
+<style>
+:root{
+  --bg:#fbf5ea; --paper:#fffdf8; --ink:#3b2a20; --muted:#8a7565; --line:#eadcc8;
+  --accent:#b4502d; --accent-d:#8f3b1e; --accent-soft:#f6e1d3; --sage:#5d7a5a; --warn:#fff3c9; --warn-line:#e8cf74;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;padding:.6rem 1.1rem}
+header h1{font-size:1.45rem;color:var(--accent-d);margin-right:.4rem}
+.tabs{display:flex;gap:.3rem}
+.tab{border:1px solid var(--line);background:transparent;border-radius:999px;padding:.35rem .95rem}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab .cnt{background:#fff;color:var(--accent-d);border-radius:999px;padding:0 .45rem;margin-left:.35rem;font-size:.85rem}
+.ctl{display:flex;align-items:center;gap:.5rem;margin-left:auto;flex-wrap:wrap}
+.ctl select{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;background:#fff}
+.ctl label{display:flex;align-items:center;gap:.3rem;font-size:.92rem}
+.lbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:.35rem .7rem;font-size:.9rem}
+.lbtn:hover{border-color:var(--accent)}
+
+/* ---------- layout ---------- */
+main{padding:1rem 1.1rem 4rem;max-width:1250px;margin:0 auto}
+.recipes{display:grid;grid-template-columns:320px 1fr;gap:1.2rem;align-items:start}
+@media(max-width:820px){.recipes{grid-template-columns:1fr}}
+
+/* ---------- sidebar ---------- */
+.side{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:.7rem;position:sticky;top:4.2rem;max-height:calc(100vh - 5.2rem);overflow:auto}
+@media(max-width:820px){.side{position:static;max-height:none}}
+.side input[type=search]{width:100%;border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;margin-bottom:.5rem;background:#fff}
+.side h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:.9rem .2rem .3rem;font-family:inherit;font-weight:600}
+.ritem{display:flex;align-items:center;gap:.4rem;padding:.35rem .45rem;border-radius:9px;cursor:pointer;border:1px solid transparent}
+.ritem:hover{background:#faf0e0}
+.ritem.sel{background:var(--accent-soft);border-color:#e7bfa6}
+.ritem .rt{flex:1;font-size:.95rem;line-height:1.25}
+.ritem.on .rt{font-weight:600}
+.stepper{display:inline-flex;align-items:center;gap:2px}
+.stepper button{width:1.7rem;height:1.7rem;border-radius:50%;border:1px solid var(--line);background:#fff;line-height:1;padding:0;font-size:1.05rem}
+.stepper button:hover{border-color:var(--accent);color:var(--accent)}
+.stepper input{width:2.7rem;text-align:center;border:1px solid var(--line);border-radius:7px;padding:.2rem 0;background:#fff;-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper.big button{width:2.3rem;height:2.3rem;font-size:1.3rem}
+.stepper.big input{width:3.6rem;font-size:1.25rem;padding:.3rem 0}
+.sidebtns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.8rem}
+.sidebtns .lbtn{font-size:.82rem}
+
+/* ---------- recipe card ---------- */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem 1.4rem 1.5rem}
+.card-top{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}
+.cat{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--sage);font-weight:700}
+.card h2{font-size:1.75rem;line-height:1.2;margin:.1rem 0 .3rem}
+.src{font-size:.85rem;color:var(--muted)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.1rem .6rem;font-size:.85rem;background:#fff;margin:.15rem .25rem .15rem 0}
+button.chip:hover{border-color:var(--accent);color:var(--accent-d)}
+.batchbox{background:var(--accent-soft);border-radius:var(--radius);padding:.6rem .9rem;text-align:center}
+.batchbox .lbl{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-d);font-weight:700;margin-bottom:.25rem}
+.batchbox .hint{font-size:.78rem;color:var(--muted);margin-top:.25rem}
+.actions{display:flex;gap:.45rem;flex-wrap:wrap;margin:.9rem 0 .3rem}
+.note{background:var(--warn);border:1px solid var(--warn-line);border-radius:10px;padding:.55rem .8rem;margin:.8rem 0;font-size:.93rem}
+.sec{font-family:Georgia,serif;font-size:1.15rem;margin:1.3rem 0 .3rem;color:var(--accent-d)}
+table.ings{border-collapse:collapse;width:100%}
+table.ings td,table.ings th{padding:.32rem .5rem;border-bottom:1px solid var(--line);vertical-align:baseline;text-align:left}
+table.ings th{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+table.ings td.a{white-space:nowrap;font-weight:600;width:1%}
+table.ings td.b{white-space:nowrap;font-weight:700;color:var(--accent-d);width:1%;background:#fdf1e8}
+table.ings tr.gh td{font-family:Georgia,serif;font-style:italic;color:var(--sage);border-bottom:2px solid var(--line);padding-top:.8rem}
+.sub{color:var(--muted);font-weight:400;font-size:.88rem}
+.nm{display:inline-block}.nm::first-letter{text-transform:uppercase}
+ol.steps{padding-left:1.4rem;margin:.3rem 0}
+ol.steps li{margin:.35rem 0}
+.empty{color:var(--muted);font-style:italic}
+
+/* ---------- edit form ---------- */
+.f{display:flex;flex-direction:column;gap:.25rem;margin:.5rem 0}
+.f label{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.f input,.f select,.f textarea,.erow input,.erow select{border:1px solid var(--line);border-radius:8px;padding:.4rem .55rem;background:#fff;width:100%}
+.f textarea{min-height:9rem;resize:vertical}
+.row2{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.7rem}
+@media(max-width:620px){.row2{grid-template-columns:1fr}}
+.erow{display:grid;grid-template-columns:5.3rem 5.8rem minmax(9rem,1.6fr) minmax(5rem,1fr) minmax(5rem,1.2fr) 5.2rem auto;gap:.35rem;margin:.3rem 0;align-items:center}
+@media(max-width:900px){.erow{grid-template-columns:5rem 5.5rem 1fr 1fr}}
+.erow .bad{border-color:#d33;background:#fff0f0}
+.erow .tools{display:flex;gap:2px}
+.erow .tools button{border:1px solid var(--line);background:#fff;border-radius:6px;width:1.8rem;height:1.9rem;padding:0}
+.erow .tools button:hover{border-color:var(--accent)}
+.ehead{display:grid;grid-template-columns:5.3rem 5.8rem minmax(9rem,1.6fr) minmax(5rem,1fr) minmax(5rem,1.2fr) 5.2rem auto;gap:.35rem;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+@media(max-width:900px){.ehead{display:none}}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:.42rem .9rem}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:var(--accent-d)}
+.btn.danger{color:#a02020}
+.btn.danger:hover{border-color:#a02020}
+
+/* ---------- totals ---------- */
+.totals{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem 1.4rem 1.6rem}
+.totals h2{font-size:1.75rem;margin-bottom:.2rem}
+.making{display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0 .4rem}
+.mk{display:flex;align-items:center;gap:.5rem;border:1px solid var(--line);background:#fff;border-radius:10px;padding:.25rem .3rem .25rem .7rem;font-size:.92rem}
+.trow{display:grid;grid-template-columns:1.6rem minmax(8rem,auto) 1fr;gap:.2rem .6rem;padding:.5rem .3rem;border-bottom:1px solid var(--line);align-items:baseline}
+.trow .amt{font-weight:700;font-size:1.05rem;white-space:nowrap}
+.trow .amt .sec{font-weight:400;color:var(--muted);font-size:.9rem;margin:0;font-family:inherit;color:var(--muted)}
+.trow .what{display:flex;flex-direction:column}
+.trow .uses{font-size:.8rem;color:var(--muted)}
+.trow.done .amt,.trow.done .nm{text-decoration:line-through;opacity:.45}
+.trow input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--sage)}
+.cathead{font-family:Georgia,serif;font-size:1.1rem;color:var(--accent-d);margin:1.4rem 0 .1rem;border-bottom:2px solid var(--accent-soft);padding-bottom:.15rem}
+.also{margin-top:1.4rem;background:#faf3e6;border-radius:10px;padding:.7rem 1rem;font-size:.93rem}
+
+/* ---------- dialogs ---------- */
+dialog{border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.3rem;max-width:min(760px,94vw);width:100%;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(59,42,32,.4)}
+dialog h2{font-size:1.3rem;margin-bottom:.5rem}
+dialog p{margin:.4rem 0;font-size:.93rem}
+.dgrid{display:grid;grid-template-columns:1.6fr 1.2fr .8fr .8fr;gap:.3rem .5rem;align-items:center;font-size:.9rem;max-height:55vh;overflow:auto;padding-right:.3rem}
+.dgrid input{width:100%;border:1px solid var(--line);border-radius:6px;padding:.25rem .4rem;background:#fff}
+.dgrid .h{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--paper)}
+.dbtns{display:flex;flex-direction:column;gap:.5rem;margin-top:.8rem}
+.dbtns .btn{text-align:left}
+.toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.5rem 1rem;border-radius:999px;font-size:.9rem;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:.95}
+.warnbar{background:var(--warn);border-bottom:1px solid var(--warn-line);padding:.4rem 1rem;font-size:.88rem}
+
+@media print{
+  header,.side,.actions,.batchbox .hint,.sidebtns,.dbtns,.tools,.noprint{display:none!important}
+  body{background:#fff}.recipes{display:block}.card,.totals{border:none;padding:0}
+  .trow input[type=checkbox]{display:none}.trow{grid-template-columns:minmax(8rem,auto) 1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍪 Cookie Book</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="ctl">
+    <label>Units
+      <select id="mode">
+        <option value="smart">Baking: cups, spoons &amp; sticks</option>
+        <option value="us-vol">US volume: cups, tbsp, tsp</option>
+        <option value="us-wt">US weight: oz &amp; lb</option>
+        <option value="metric-wt">Metric weight: g &amp; kg</option>
+        <option value="metric-vol">Metric volume: ml &amp; L</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="grams"> also show grams</label>
+    <button class="lbtn" id="btn-conv" title="Cups-to-grams numbers for each ingredient">Conversions</button>
+    <button class="lbtn" id="btn-backup">Backup &amp; export</button>
+  </div>
+</header>
+<div id="warn"></div>
+<main id="app"></main>
+
+<dialog id="dlg-conv">
+  <h2>Ingredient conversions</h2>
+  <p>These numbers let the book switch between cups and grams. Most were worked out from the weights written in the notebook
+  (for example 315 g = 2¼ cups of flour, so flour is 140 g per cup). Change any of them and every recipe updates.</p>
+  <div class="dgrid" id="convgrid"></div>
+  <p style="text-align:right;margin-top:.8rem"><button class="btn pri" data-close>Done</button></p>
+</dialog>
+
+<dialog id="dlg-backup">
+  <h2>Backup &amp; export</h2>
+  <p>Your corrections and batch counts are saved automatically in this browser. Use these to keep a copy or move to another computer.</p>
+  <div class="dbtns">
+    <button class="btn" id="b-json">⬇ Download a backup of everything (.json)</button>
+    <button class="btn" id="b-import">⬆ Restore from a backup file…</button>
+    <button class="btn" id="b-md">⬇ Download all recipes as markdown (.md)</button>
+    <button class="btn danger" id="b-reset">Start over with the original transcription…</button>
+  </div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p style="text-align:right;margin-top:.8rem"><button class="btn pri" data-close>Close</button></p>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const ORIG = {"db": {"egg": {"name": "eggs", "cat": "Dairy & eggs", "cup": null, "each": 50, "label": ["", ""]}, "yolk": {"name": "egg yolks", "cat": "Dairy & eggs", "cup": null, "each": 18, "label": ["", ""]}, "butter": {"name": "unsalted butter", "cat": "Dairy & eggs", "cup": 227, "each": null, "pref": "stick"}, "sbutter": {"name": "salted butter", "cat": "Dairy & eggs", "cup": 227, "each": null, "pref": "stick"}, "cream_cheese": {"name": "cream cheese", "cat": "Dairy & eggs", "cup": 227, "each": null, "pref": "oz"}, "ricotta": {"name": "ricotta cheese", "cat": "Dairy & eggs", "cup": 246, "each": null, "pref": "oz"}, "milk": {"name": "whole milk", "cat": "Dairy & eggs", "cup": 244, "each": null}, "flour": {"name": "all-purpose flour", "cat": "Flour, leavening & mixes", "cup": 140, "each": null}, "mix_devil": {"name": "devil's food cake mix", "cat": "Flour, leavening & mixes", "cup": null, "each": 432, "label": ["box", "boxes"], "detail": "15.25 oz each"}, "mix_red": {"name": "red velvet cake mix", "cat": "Flour, leavening & mixes", "cup": null, "each": 432, "label": ["box", "boxes"], "detail": "15.25 oz each"}, "mix_spice": {"name": "spice cake mix", "cat": "Flour, leavening & mixes", "cup": null, "each": 432, "label": ["box", "boxes"], "detail": "15.25 oz each"}, "mix_yellow": {"name": "yellow cake mix", "cat": "Flour, leavening & mixes", "cup": null, "each": 432, "label": ["box", "boxes"], "detail": "15.25 oz each"}, "pudding": {"name": "vanilla pudding mix", "cat": "Flour, leavening & mixes", "cup": null, "each": 96, "label": ["box", "boxes"], "detail": "3.4 oz each"}, "soda": {"name": "baking soda", "cat": "Flour, leavening & mixes", "cup": 220, "each": null}, "bpowder": {"name": "baking powder", "cat": "Flour, leavening & mixes", "cup": 192, "each": null}, "cornstarch": {"name": "cornstarch", "cat": "Flour, leavening & mixes", "cup": 128, "each": null}, "cocoa": {"name": "cocoa powder", "cat": "Flour, leavening & mixes", "cup": 85, "each": null}, "meringue": {"name": "meringue powder", "cat": "Flour, leavening & mixes", "cup": 150, "each": null}, "salt": {"name": "salt", "cat": "Flour, leavening & mixes", "cup": 288, "each": null}, "csalt": {"name": "coarse salt", "cat": "Flour, leavening & mixes", "cup": 200, "each": null}, "sugar": {"name": "granulated sugar", "cat": "Sugars & syrups", "cup": 200, "each": null}, "brown": {"name": "brown sugar", "cat": "Sugars & syrups", "cup": 213, "each": null}, "dbrown": {"name": "dark brown sugar", "cat": "Sugars & syrups", "cup": 213, "each": null}, "lbrown": {"name": "light brown sugar", "cat": "Sugars & syrups", "cup": 213, "each": null}, "psugar": {"name": "powdered (confectioners') sugar", "cat": "Sugars & syrups", "cup": 120, "each": null}, "molasses": {"name": "molasses", "cat": "Sugars & syrups", "cup": 340, "each": null}, "karo": {"name": "light corn syrup (Karo)", "cat": "Sugars & syrups", "cup": 312, "each": 624, "label": ["bottle", "bottles"], "detail": "16 fl oz each"}, "vanilla": {"name": "vanilla extract", "cat": "Spices & extracts", "cup": 208, "each": null}, "almond": {"name": "almond extract", "cat": "Spices & extracts", "cup": 208, "each": null}, "peppermint": {"name": "peppermint extract", "cat": "Spices & extracts", "cup": 208, "each": null}, "cinnamon": {"name": "cinnamon", "cat": "Spices & extracts", "cup": 125, "each": null}, "ginger": {"name": "ground ginger", "cat": "Spices & extracts", "cup": 88, "each": null}, "nutmeg": {"name": "nutmeg", "cat": "Spices & extracts", "cup": 110, "each": null}, "cloves": {"name": "ground cloves", "cat": "Spices & extracts", "cup": 104, "each": null}, "allspice": {"name": "allspice", "cat": "Spices & extracts", "cup": 105, "each": null}, "cardamom": {"name": "cardamom", "cat": "Spices & extracts", "cup": 100, "each": null}, "lemonjuice": {"name": "lemon juice", "cat": "Spices & extracts", "cup": 245, "each": null}, "water": {"name": "water", "cat": "Spices & extracts", "cup": 237, "each": null}, "chips": {"name": "semi-sweet chocolate chips", "cat": "Chocolate, candy & mix-ins", "cup": 170, "each": null}, "bchips": {"name": "butterscotch chips", "cat": "Chocolate, candy & mix-ins", "cup": 170, "each": null, "pref": "oz"}, "mms": {"name": "M&M's", "cat": "Chocolate, candy & mix-ins", "cup": 190, "each": null}, "sprinkles": {"name": "sprinkles", "cat": "Chocolate, candy & mix-ins", "cup": 170, "each": null}, "candycane": {"name": "candy canes", "cat": "Chocolate, candy & mix-ins", "cup": 130, "each": null}, "raisins": {"name": "raisins", "cat": "Chocolate, candy & mix-ins", "cup": 165, "each": null}, "jam": {"name": "strawberry preserves", "cat": "Chocolate, candy & mix-ins", "cup": 320, "each": null}, "marsh": {"name": "marshmallows", "cat": "Chocolate, candy & mix-ins", "cup": null, "each": null, "pref": "oz"}, "oats": {"name": "old-fashioned rolled oats", "cat": "Cereal, oats & other", "cup": 90, "each": null}, "krispies": {"name": "Rice Krispies cereal", "cat": "Cereal, oats & other", "cup": 28, "each": null}, "pb": {"name": "creamy peanut butter", "cat": "Cereal, oats & other", "cup": 259, "each": null}, "shorten": {"name": "shortening", "cat": "Cereal, oats & other", "cup": 185, "each": null}, "pumpkin": {"name": "canned pumpkin", "cat": "Cereal, oats & other", "cup": 245, "each": 454, "label": ["can", "cans"], "detail": "1 lb each"}}, "recipes": [{"id": "devils-mint", "title": "Devil's Food & Mint (candy cane)", "cat": "Cake Mix Cookies", "margin": 3, "src": "IMG_9982", "pairs": [], "notes": "⚠️ The amount of crushed candy cane is partly inked out; it reads \"1 cup\".", "ings": [{"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1/2", "u": "cup", "k": "butter", "eq": "1 stick", "note": "", "grp": "wet"}, {"q": "1", "u": "tsp", "k": "peppermint", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "mix_devil", "eq": "15.25 oz", "note": "", "grp": "dry"}, {"q": "2", "u": "tbsp", "k": "cocoa", "eq": "", "note": "", "grp": "dry"}, {"q": "1", "u": "cup", "k": "candycane", "eq": "", "note": "crushed", "grp": "dry"}], "steps": ["Mix wet, cream", "Separate bowl, mix dry", "Combine dry into wet", "Bake 375°F 10 min (until done)"]}, {"id": "red-velvet", "title": "Red Velvet + Cream Cheese Frosting", "cat": "Cake Mix Cookies", "margin": 3, "src": "IMG_9982", "pairs": ["cream-cheese-frosting"], "notes": "⚠️ There is an empty bullet under the wet ingredients and no steps written. Probably the same method as Devil's Food & Mint.", "ings": [{"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1/2", "u": "cup", "k": "butter", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "mix_red", "eq": "15.25 oz", "note": "", "grp": "dry"}, {"q": "2", "u": "tbsp", "k": "cocoa", "eq": "", "note": "", "grp": "dry"}], "steps": []}, {"id": "cream-cheese-frosting", "title": "Cream Cheese Frosting", "cat": "Frostings & Icings", "margin": 2, "src": "IMG_9982", "pairs": [], "notes": "", "ings": [{"q": "8", "u": "oz", "k": "cream_cheese", "eq": "", "note": "", "grp": ""}, {"q": "1/2", "u": "cup", "k": "butter", "eq": "1 stick", "note": "", "grp": ""}, {"q": "1/2", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": ""}, {"q": "1", "u": "pinch", "k": "salt", "eq": "", "note": "", "grp": ""}, {"q": "300-330", "u": "g", "k": "psugar", "eq": "", "note": "", "grp": ""}, {"q": "", "u": "each", "k": "sprinkles", "eq": "", "note": "green & red?", "grp": ""}], "steps": []}, {"id": "spice-cake", "title": "Spice Cake Cookies + Buttercream Frosting", "cat": "Cake Mix Cookies", "margin": 3, "src": "IMG_9983", "pairs": ["buttercream"], "notes": "⚠️ No steps written; probably the same method as Devil's Food & Mint.", "ings": [{"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1/2", "u": "cup", "k": "butter", "eq": "1 stick", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "mix_spice", "eq": "", "note": "", "grp": "dry"}, {"q": "2", "u": "tbsp", "k": "flour", "eq": "", "note": "", "grp": "dry"}], "steps": []}, {"id": "buttercream", "title": "Buttercream Frosting", "cat": "Frostings & Icings", "margin": 2, "src": "IMG_9983", "pairs": [], "notes": "⚠️ Gram range reads \"480-600 g\" (the 6 is written like \"l6\").", "ings": [{"q": "1", "u": "cup", "k": "butter", "eq": "2 sticks", "note": "room temp", "grp": ""}, {"q": "4-5", "u": "cup", "k": "psugar", "eq": "480-600 g", "note": "", "grp": ""}, {"q": "1/4", "u": "cup", "k": "milk", "eq": "60 ml", "note": "room temp", "grp": ""}, {"q": "2", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": ""}, {"q": "1", "u": "pinch", "k": "salt", "eq": "", "note": "", "grp": ""}, {"q": "", "u": "each", "k": "sprinkles", "eq": "", "note": "?", "grp": ""}], "steps": []}, {"id": "yellow-cake", "title": "Yellow Cake Mix + M&M's / Sprinkles", "cat": "Cake Mix Cookies", "margin": 4, "src": "IMG_9983", "pairs": [], "notes": "⚠️ Margin: a small \"2\" sits above \"M&M's\" and another above \"sprinkles\" (maybe 2 batches of each?). No steps written.", "ings": [{"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1/2", "u": "cup", "k": "butter", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "mix_yellow", "eq": "", "note": "", "grp": "dry"}, {"q": "2", "u": "tbsp", "k": "flour", "eq": "", "note": "", "grp": "dry"}, {"q": "1", "u": "cup", "k": "mms", "eq": "", "note": "or sprinkles", "grp": "dry"}], "steps": []}, {"id": "choc-chip", "title": "Chocolate Chip Cookies", "cat": "Cookies", "margin": 3, "src": "IMG_9984", "pairs": [], "notes": "", "ings": [{"q": "2", "u": "stick", "k": "butter", "eq": "1/2 lb", "note": "", "grp": "wet"}, {"q": "3/4", "u": "cup", "k": "dbrown", "eq": "160 g", "note": "notebook said 191+ g", "grp": "wet"}, {"q": "10", "u": "tbsp", "k": "sugar", "eq": "3/4 cup - 2 tbsp (130 g)", "note": "", "grp": "wet"}, {"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "tsp", "k": "vanilla", "eq": "", "note": "maybe + 1/4 tsp?", "grp": "wet"}, {"q": "2 1/4", "u": "cup", "k": "flour", "eq": "315 g", "note": "", "grp": "dry"}, {"q": "1", "u": "tsp", "k": "soda", "eq": "", "note": "", "grp": "dry"}, {"q": "1", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}, {"q": "2", "u": "cup", "k": "chips", "eq": "12 oz", "note": "", "grp": "dry"}], "steps": ["Center rack in oven, preheat 350-375°F", "Cream butter & sugar", "Beat in eggs & vanilla", "Combine dry ingredients (separate bowl)", "Add dry ingredients to wet, mix", "Fold / mix in chocolate chips", "Scoop onto tray. Bake 8-10 min"]}, {"id": "gingerbread", "title": "Gingerbread Crinkle Cookies", "cat": "Cookies", "margin": 4, "src": "IMG_9984, IMG_9985", "pairs": [], "notes": "⚠️ Brown sugar was written \"2/3 cup (170 g)\" - 170 g is closer to 3/4 cup, so the cup amount may be off (grams here now use 213 g/cup). Salt reads \"1/4 (1/8 tsp)\". Cardamom amount is partly inked out (1/8 tsp?).", "ings": [{"q": "1/4", "u": "cup", "k": "butter", "eq": "1/2 stick", "note": "melted", "grp": "wet"}, {"q": "2/3", "u": "cup", "k": "dbrown", "eq": "142 g", "note": "notebook said 170 g", "grp": "wet"}, {"q": "1", "u": "tbsp", "k": "molasses", "eq": "", "note": "\"OG\" (original) molasses", "grp": "wet"}, {"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": "wet"}, {"q": "1 2/3", "u": "cup", "k": "flour", "eq": "233 g", "note": "", "grp": "dry"}, {"q": "3/4", "u": "tsp", "k": "bpowder", "eq": "", "note": "", "grp": "dry"}, {"q": "1/4", "u": "tsp", "k": "salt", "eq": "1/8 tsp?", "note": "", "grp": "dry"}, {"q": "1 1/4", "u": "tsp", "k": "cinnamon", "eq": "", "note": "", "grp": "dry"}, {"q": "1 1/4", "u": "tsp", "k": "ginger", "eq": "", "note": "", "grp": "dry"}, {"q": "1/4", "u": "tsp", "k": "nutmeg", "eq": "", "note": "", "grp": "dry"}, {"q": "1/4", "u": "tsp", "k": "cloves", "eq": "", "note": "", "grp": "dry"}, {"q": "1/4", "u": "tsp", "k": "allspice", "eq": "", "note": "", "grp": "dry"}, {"q": "1/8", "u": "tsp", "k": "cardamom", "eq": "", "note": "", "grp": "dry"}, {"q": "1/2", "u": "cup", "k": "psugar", "eq": "", "note": "or a bit more", "grp": "rolling"}], "steps": ["Combine all dry ingredients", "Separate bowl (mixer): combine wet ingredients", "Add dry to wet & mix", "Chill dough 2 hrs", "Oven at 350°F, center rack, parchment paper", "Scoop & roll dough into balls, coat in powdered sugar", "Bake ~10 min"]}, {"id": "gooey-butter", "title": "Gooey Butter Cookies", "cat": "Cookies", "margin": 4, "src": "IMG_9985", "pairs": [], "notes": "", "ings": [{"q": "1", "u": "stick", "k": "butter", "eq": "1/2 cup", "note": "", "grp": "wet"}, {"q": "291", "u": "g", "k": "sugar", "eq": "", "note": "", "grp": "wet"}, {"q": "8", "u": "oz", "k": "cream_cheese", "eq": "", "note": "", "grp": "wet"}, {"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "4.5", "u": "tsp", "k": "vanilla", "eq": "1 1/2 tbsp", "note": "", "grp": "wet"}, {"q": "1.5", "u": "tsp", "k": "bpowder", "eq": "", "note": "", "grp": "dry"}, {"q": "1", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}, {"q": "407", "u": "g", "k": "flour", "eq": "", "note": "", "grp": "dry"}, {"q": "1/2", "u": "cup", "k": "psugar", "eq": "", "note": "or a bit more", "grp": "rolling"}], "steps": ["Combine all dry ingredients", "Mixer: combine butter & sugar (cream)", "Combine remaining wet ingredients", "Mix dry into wet", "Chill dough (preheat oven 350°F)", "Scoop / roll balls, cover in powdered sugar", "Bake 11-15 min"]}, {"id": "oatmeal-raisin", "title": "Oatmeal Raisin Cookies + Royal Icing Drizzle", "cat": "Cookies", "margin": 2, "src": "IMG_9986", "pairs": ["royal-icing"], "notes": "Dark brown sugar grams were written \"164 g\"; corrected to 213 g/cup (107 g for 1/2 cup).", "ings": [{"q": "2", "u": "stick", "k": "butter", "eq": "", "note": "", "grp": "wet"}, {"q": "3/4", "u": "cup", "k": "sugar", "eq": "150 g", "note": "", "grp": "wet"}, {"q": "1/2", "u": "cup", "k": "dbrown", "eq": "107 g", "note": "notebook said 164 g?", "grp": "wet"}, {"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1 1/2", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": "wet"}, {"q": "216", "u": "g", "k": "flour", "eq": "", "note": "or a little more (\"216+\")", "grp": "dry"}, {"q": "1/4", "u": "tsp", "k": "soda", "eq": "", "note": "+ a smidge", "grp": "dry"}, {"q": "1", "u": "tsp", "k": "salt", "eq": "", "note": "or a little more (\"1 tsp+\")", "grp": "dry"}, {"q": "1/2", "u": "tsp", "k": "cinnamon", "eq": "", "note": "", "grp": "dry"}, {"q": "3", "u": "cup", "k": "oats", "eq": "270 g", "note": "", "grp": "dry"}, {"q": "1", "u": "cup", "k": "raisins", "eq": "6 oz", "note": "", "grp": "dry"}], "steps": ["Center oven rack, preheat 350°F", "Combine dry (powdered) ingredients", "In mixer, cream butter & sugar", "Combine rest of wet ingredients with the butter & sugar", "Mix in powdered (dry) ingredients", "Slowly mix in oats, then raisins", "Scoop onto sheet. Bake 10-15 min", "Drizzle with icing when cool"]}, {"id": "royal-icing", "title": "Royal Icing", "cat": "Frostings & Icings", "margin": 3, "src": "IMG_9986", "pairs": [], "notes": "Her note: work with sugar cookies to not waste icing. No method written.", "ings": [{"q": "480", "u": "g", "k": "psugar", "eq": "4 cups", "note": "", "grp": ""}, {"q": "3", "u": "tbsp", "k": "meringue", "eq": "", "note": "", "grp": ""}, {"q": "9-10", "u": "tbsp", "k": "water", "eq": "", "note": "+ more?", "grp": ""}], "steps": []}, {"id": "pb-rice-krispies", "title": "Peanut Butter Chocolate Rice Krispies", "cat": "Bars & Treats", "margin": null, "src": "IMG_9987", "pairs": [], "notes": "", "ings": [{"q": "2", "u": "cup", "k": "sugar", "eq": "400 g", "note": "", "grp": ""}, {"q": "1", "u": "each", "k": "karo", "eq": "", "note": "light", "grp": ""}, {"q": "16-18", "u": "oz", "k": "pb", "eq": "", "note": "creamy", "grp": ""}, {"q": "12", "u": "cup", "k": "krispies", "eq": "324 g", "note": "", "grp": ""}, {"q": "12", "u": "oz", "k": "chips", "eq": "", "note": "semi-sweet", "grp": ""}, {"q": "11", "u": "oz", "k": "bchips", "eq": "1 bag", "note": "", "grp": ""}], "steps": ["Mix sugar & syrup in pot over medium heat - bring to a bubble, not a boil, & combine", "Remove from heat, stir in PB", "Combine liquid & Rice Krispies (mix)", "Pour into 2 ~13x9 pans and press into place", "Melt chips together (small microwave increments)", "Cover PB Rice Krispies with choco-butterscotch mix, spread & smooth"]}, {"id": "pbj", "title": "Peanut Butter & Jelly Cookies", "cat": "Cookies", "margin": 2, "src": "IMG_9987, IMG_9988", "pairs": [], "notes": "", "ings": [{"q": "1/2", "u": "cup", "k": "butter", "eq": "1 stick", "note": "melted", "grp": "wet"}, {"q": "3/4", "u": "cup", "k": "pb", "eq": "194 g", "note": "creamy", "grp": "wet"}, {"q": "1/2", "u": "cup", "k": "lbrown", "eq": "107 g", "note": "", "grp": "wet"}, {"q": "1/4", "u": "cup", "k": "sugar", "eq": "50 g", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "yolk", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": "wet"}, {"q": "1 3/4", "u": "cup", "k": "flour", "eq": "245 g", "note": "", "grp": "dry"}, {"q": "1", "u": "tbsp", "k": "cornstarch", "eq": "", "note": "", "grp": "dry"}, {"q": "1/2", "u": "tsp", "k": "soda", "eq": "", "note": "", "grp": "dry"}, {"q": "1/2", "u": "tsp", "k": "csalt", "eq": "1/4 tsp salt", "note": "", "grp": "dry"}, {"q": "1/4", "u": "tsp", "k": "cinnamon", "eq": "", "note": "ground", "grp": "dry"}, {"q": "1/2", "u": "cup", "k": "jam", "eq": "", "note": "", "grp": "dry"}], "steps": ["Combine melted butter, PB, sugars (in mixer)", "Add egg & yolk, vanilla, stir until smooth", "Separate bowl: combine dry ingredients", "Add & stir dry into wet ingredients", "Dollop jam over cookie dough and cut/combine jam into the dough - swirl thru, don't mix fully", "Chill dough 1 hr", "Preheat oven 375°F, center rack, parchment paper", "Scoop, roll, slightly flatten dough", "Bake 9-10 (small) or 12-13 (large) (spread, center mostly set)"]}, {"id": "pizzelles", "title": "Pizzelles", "cat": "Cookies", "margin": 3, "src": "IMG_9988", "pairs": [], "notes": "", "ings": [{"q": "1/2", "u": "cup", "k": "butter", "eq": "1 stick", "note": "", "grp": "wet"}, {"q": "150", "u": "g", "k": "sugar", "eq": "", "note": "", "grp": "wet"}, {"q": "3", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "tsp", "k": "almond", "eq": "", "note": "", "grp": "wet"}, {"q": "2", "u": "tsp", "k": "bpowder", "eq": "", "note": "", "grp": "dry"}, {"q": "245", "u": "g", "k": "flour", "eq": "", "note": "", "grp": "dry"}, {"q": "3/8", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}, {"q": "", "u": "each", "k": "psugar", "eq": "", "note": "for dusting", "grp": "dry"}], "steps": ["Combine dry", "Mix wet", "Combine dry and wet", "Chill dough", "Scoop onto iron", "Dust with powdered sugar"]}, {"id": "pumpkin-bread", "title": "Pumpkin Bread", "cat": "Bread", "margin": 3, "src": "IMG_9988, IMG_9989", "pairs": [], "notes": "⚠️ Margin note: \"not adjusted for altitude ???\" and the batch number reads \"3?\". The 2 tsp cloves is underlined/bold, so it looks intentional.", "ings": [{"q": "2/3", "u": "cup", "k": "shorten", "eq": "123 g", "note": "", "grp": "wet"}, {"q": "2 2/3", "u": "cup", "k": "sugar", "eq": "533 g + a small amount", "note": "", "grp": "wet"}, {"q": "4", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "pumpkin", "eq": "1 lb", "note": "", "grp": "wet"}, {"q": "2/3", "u": "cup", "k": "water", "eq": "", "note": "", "grp": "wet"}, {"q": "3 1/3", "u": "cup", "k": "flour", "eq": "467 g", "note": "", "grp": "dry"}, {"q": "2", "u": "tsp", "k": "soda", "eq": "", "note": "", "grp": "dry"}, {"q": "1 1/2", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}, {"q": "1/2", "u": "tsp", "k": "bpowder", "eq": "", "note": "", "grp": "dry"}, {"q": "2", "u": "tsp", "k": "cinnamon", "eq": "", "note": "", "grp": "dry"}, {"q": "2", "u": "tsp", "k": "cloves", "eq": "", "note": "", "grp": "dry"}], "steps": ["Preheat 350°F, grease 2 9x5x3\" loaf pans", "Cream shortening & sugar in mixer", "Combine remaining wet ingredients", "Separate bowl: combine dry ingredients", "Mix dry ingredients into wet", "Pour into pans, bake 70 min or until a test stick comes out clean"]}, {"id": "rice-krispie-treats", "title": "Rice Krispie Treats + Sprinkles", "cat": "Bars & Treats", "margin": 4, "src": "IMG_9989", "pairs": [], "notes": "", "ings": [{"q": "6", "u": "tbsp", "k": "sbutter", "eq": "85 g", "note": "", "grp": ""}, {"q": "15", "u": "oz", "k": "marsh", "eq": "425 g", "note": "", "grp": ""}, {"q": "1", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": ""}, {"q": "6", "u": "cup", "k": "krispies", "eq": "175 g", "note": "", "grp": ""}, {"q": "3", "u": "tbsp", "k": "sprinkles", "eq": "", "note": "", "grp": ""}], "steps": ["Lightly grease 13x9 pan with butter / line with parchment paper", "Melt butter in saucepan (med-low)", "Add marshmallows, stir until melted (below medium)", "Stir in vanilla extract", "Remove from heat and stir in cereal & sprinkles", "Press into pan & shape, etc."]}, {"id": "ricotta", "title": "Ricotta Cheese Cookies", "cat": "Cookies", "margin": 2, "src": "IMG_9990", "pairs": ["lemon-glaze"], "notes": "", "ings": [{"q": "1", "u": "stick", "k": "butter", "eq": "", "note": "", "grp": "wet"}, {"q": "194", "u": "g", "k": "sugar", "eq": "1 cup", "note": "", "grp": "wet"}, {"q": "8.75", "u": "oz", "k": "ricotta", "eq": "", "note": "", "grp": "wet"}, {"q": "1", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "3", "u": "tsp", "k": "vanilla", "eq": "1 tbsp", "note": "", "grp": "wet"}, {"q": "1", "u": "tsp", "k": "bpowder", "eq": "", "note": "", "grp": "dry"}, {"q": "289", "u": "g", "k": "flour", "eq": "", "note": "", "grp": "dry"}, {"q": "1/2", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}], "steps": ["In mixer, cream butter & sugar", "Combine remaining wet ingredients", "In separate bowl, combine dry ingredients", "Chill (recommended)", "Scoop onto sheet. Bake 360°F 12 min"]}, {"id": "lemon-glaze", "title": "Lemon Glaze / Icing", "cat": "Frostings & Icings", "margin": null, "src": "IMG_9990", "pairs": [], "notes": "", "ings": [{"q": "1", "u": "tbsp", "k": "butter", "eq": "", "note": "melted", "grp": ""}, {"q": "3 1/2", "u": "cup", "k": "psugar", "eq": "420 g", "note": "", "grp": ""}, {"q": "2", "u": "tbsp", "k": "lemonjuice", "eq": "", "note": "", "grp": ""}, {"q": "1", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": ""}, {"q": "4-6", "u": "tbsp", "k": "milk", "eq": "", "note": "", "grp": ""}], "steps": ["Whisk together sugar, butter, lemon, extract, 4 tbsp milk", "Depending on thickness, add 1 tsp milk at a time", "Add sprinkles after icing"]}, {"id": "snickerdoodle", "title": "Snickerdoodle Cookies (+ pudding)", "cat": "Cookies", "margin": 2, "src": "IMG_9991", "pairs": [], "notes": "", "ings": [{"q": "2", "u": "cup", "k": "butter", "eq": "4 sticks", "note": "", "grp": "wet"}, {"q": "352", "u": "g", "k": "brown", "eq": "", "note": "", "grp": "wet"}, {"q": "2", "u": "each", "k": "pudding", "eq": "3.4 oz each", "note": "", "grp": "wet"}, {"q": "5", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "4", "u": "tsp", "k": "vanilla", "eq": "", "note": "", "grp": "wet"}, {"q": "748", "u": "g", "k": "flour", "eq": "", "note": "", "grp": "dry"}, {"q": "1.5", "u": "tsp", "k": "soda", "eq": "", "note": "", "grp": "dry"}, {"q": "1", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}, {"q": "2", "u": "tsp", "k": "cinnamon", "eq": "", "note": "", "grp": "dry"}, {"q": "4", "u": "tbsp", "k": "sugar", "eq": "", "note": "", "grp": "rolling"}, {"q": "4", "u": "tsp", "k": "cinnamon", "eq": "", "note": "", "grp": "rolling"}], "steps": ["Cream together butter & brown sugar", "Combine remaining wet ingredients", "In separate bowl, combine dry ingredients", "Add dry to wet slowly", "Chill for ease of rolling", "Scoop, roll balls in cinnamon sugar", "Bake 350°F for 8 min+"]}, {"id": "sugar-cookies", "title": "Sugar Cookies + Royal Icing (see Oatmeal Raisin)", "cat": "Cookies", "margin": 3, "src": "IMG_9991", "pairs": ["royal-icing"], "notes": "⚠️ The tbsp amount (12) is written over another number; 12 tbsp = 1.5 sticks matches. Butter isn't marked unsalted here.", "ings": [{"q": "12", "u": "tbsp", "k": "butter", "eq": "1.5 sticks", "note": "", "grp": "wet"}, {"q": "200", "u": "g", "k": "sugar", "eq": "", "note": "", "grp": "wet"}, {"q": "2", "u": "each", "k": "egg", "eq": "", "note": "", "grp": "wet"}, {"q": "2", "u": "tsp", "k": "almond", "eq": "", "note": "or vanilla / lemon extract", "grp": "wet"}, {"q": "358", "u": "g", "k": "flour", "eq": "", "note": "", "grp": "dry"}, {"q": "3/4", "u": "tsp", "k": "bpowder", "eq": "", "note": "", "grp": "dry"}, {"q": "1", "u": "tsp", "k": "salt", "eq": "", "note": "", "grp": "dry"}], "steps": ["Cream butter and sugar", "Combine all wet ingredients", "In separate bowl, combine dry ingredients", "Combine wet & dry", "Chill, roll & cut out", "Bake 350°F 8-12 min"]}], "categories": ["Cake Mix Cookies", "Cookies", "Frostings & Icings", "Bars & Treats", "Bread"]};
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const KEY = 'cookie-book-v1';
+const clone = o => JSON.parse(JSON.stringify(o));
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let canSave = true;
+
+function freshState(){
+  return {recipes: clone(ORIG.recipes), db: clone(ORIG.db), batches: {}, checked: {},
+          set: {mode: 'smart', grams: true}, sel: ORIG.recipes[0].id, view: 'recipes'};
+}
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { canSave = false; }
+if (!S || !Array.isArray(S.recipes) || !S.db) S = freshState();
+S.edit = false;
+let search = '';
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { const c = Object.assign({}, S); delete c.edit; localStorage.setItem(KEY, JSON.stringify(c)); }
+    catch(e) { if (canSave) { canSave = false; renderWarn(); } }
+  }, 150);
+}
+const recipe = id => S.recipes.find(r => r.id === id);
+const origRecipe = id => ORIG.recipes.find(r => r.id === id);
+
+/* =====================================================================
+   Quantities and conversion
+   ===================================================================== */
+const VUL = {'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125,'⅜':.375,'⅝':.625,'⅞':.875};
+function parseNum(t){
+  t = t.replace(/([½¼¾⅓⅔⅛⅜⅝⅞])/g, ' $1 ');
+  let tot = 0;
+  for (const p of t.split(/\s+/).filter(Boolean)){
+    if (VUL[p] !== undefined) tot += VUL[p];
+    else if (/^\d+\/\d+$/.test(p)) { const [a,b] = p.split('/'); if(+b===0) return NaN; tot += a/b; }
+    else if (/^\d*\.?\d+$/.test(p)) tot += parseFloat(p);
+    else return NaN;
+  }
+  return tot;
+}
+function parseQty(s){
+  s = (s || '').trim();
+  if (!s) return null;
+  const m = s.split(/\s*[-–—]\s*|\s+to\s+/);
+  if (m.length >= 2){
+    const a = parseNum(m[0]), b = parseNum(m[1]);
+    if (isNaN(a) || isNaN(b)) return null;
+    return {lo: Math.min(a,b), hi: Math.max(a,b)};
+  }
+  const a = parseNum(s);
+  return isNaN(a) ? null : {lo: a, hi: a};
+}
+
+const ML = {cup:236.588, tbsp:14.7868, tsp:4.92892, pinch:0.308, ml:1, stick:118.294};
+const MASS = {g:1, oz:28.3495, lb:453.592};
+function toG(q, u, k){
+  const d = S.db[k] || {};
+  if (MASS[u]) return q * MASS[u];
+  if (ML[u]) return d.cup ? q * ML[u] / 236.588 * d.cup : null;
+  if (u === 'each') return d.each ? q * d.each : null;
+  return null;
+}
+const newAmt = () => ({g: 0, raw: {}});
+function addAmt(a, q, u, k){
+  const g = toG(q, u, k);
+  if (g != null) a.g += g; else a.raw[u] = (a.raw[u] || 0) + q;
+}
+
+/* ---------- number formatting ---------- */
+const FR = [[0,''],[1/8,'⅛'],[1/4,'¼'],[1/3,'⅓'],[3/8,'⅜'],[1/2,'½'],[5/8,'⅝'],[2/3,'⅔'],[3/4,'¾'],[7/8,'⅞'],[1,'1+']];
+function fmtFrac(x){
+  let w = Math.floor(x + 1e-9), f = x - w, best = FR[0], bd = 9;
+  for (const e of FR){ const d = Math.abs(f - e[0]); if (d < bd){ bd = d; best = e; } }
+  if (best[1] === '1+'){ w += 1; best = FR[0]; }
+  const val = w + best[0];
+  let s = (w ? String(w) : '') + (best[1] ? (w ? ' ' : '') + best[1] : '');
+  let approx = x > 0 && Math.abs(x - val) / Math.max(x, .125) > 0.025;
+  if (!s){ s = '⅛'; approx = true; }
+  return {s, approx, val};
+}
+const trim = (x, dp) => String(parseFloat(x.toFixed(dp)));
+const P = (n, u, approx) => ({n, u: u || '', approx: !!approx});
+
+function partsVol(ml){
+  const tsp = ml / 4.92892;
+  if (tsp < 0.19){ const p = Math.max(1, Math.round(tsp / 0.0625)); return p === 1 ? [P('a','pinch')] : [P(String(p),'pinches')]; }
+  if (tsp < 3){ const f = fmtFrac(tsp); return [P(f.s,'tsp',f.approx)]; }
+  if (ml < 58.5){
+    let tb = Math.floor(tsp / 3 + 1e-9), rem = Math.round((tsp - 3*tb) * 8) / 8;
+    if (rem >= 3){ tb++; rem = 0; }
+    const out = [P(String(tb),'tbsp')];
+    if (rem > 0){ const f = fmtFrac(rem); out.push(P(f.s,'tsp',f.approx)); }
+    return out;
+  }
+  const f = fmtFrac(ml / 236.588);
+  return [P(f.s, f.val > 1.0001 ? 'cups' : 'cup', f.approx)];
+}
+function partsStick(g, d){
+  const s = g / (d.cup / 2), tb = s * 8, q2 = Math.round(tb / 2);   // nearest 2 tbsp = quarter stick
+  if (q2 > 0 && Math.abs(tb - q2*2) < 0.3){
+    const f = fmtFrac(q2 / 4);
+    return [P(f.s, f.val > 1.0001 ? 'sticks' : 'stick')];
+  }
+  const w = Math.floor(s + 1e-6), r = Math.round((tb - w*8) * 2) / 2, out = [];
+  if (w) out.push(P(String(w), w === 1 ? 'stick' : 'sticks'));
+  if (r > 0 || !w) out.push(P(fmtFrac(Math.max(r, .5)).s, 'tbsp'));
+  return out;
+}
+function partsG(g){
+  if (g >= 1000) return [P(trim(g/1000, 2), 'kg')];
+  if (g < 10) return [P(trim(g, 1), 'g')];
+  return [P(String(Math.round(g)), 'g')];
+}
+function partsOz(g){
+  const oz = g / 28.3495;
+  if (oz >= 16){
+    let lb = Math.floor(oz / 16 + 1e-9), r = Math.round((oz - 16*lb) * 2) / 2;
+    if (r >= 16){ lb++; r = 0; }
+    const out = [P(String(lb), 'lb')];
+    if (r > 0) out.push(P(fmtFrac(r).s, 'oz'));
+    return out;
+  }
+  const f = fmtFrac(oz);
+  return [P(f.s, 'oz', f.approx)];
+}
+function partsMl(ml){
+  if (ml >= 1000) return [P(trim(ml/1000, 2), 'L')];
+  if (ml >= 100) return [P(String(Math.round(ml/5)*5), 'ml')];
+  if (ml < 10) return [P(trim(ml, 1), 'ml')];
+  return [P(String(Math.round(ml)), 'ml')];
+}
+function partsCount(n, d){
+  if (!d.label[0] && Math.abs(n - Math.round(n)) > 1e-6){      // eggs: can't buy half, round up
+    const c = Math.ceil(n - 1e-6);
+    return [P(String(c), '', true)];
+  }
+  const f = fmtFrac(n);
+  return [P(f.s, n > 1.0001 ? d.label[1] : d.label[0], f.approx)];
+}
+const strParts = ps => ps.map(p => (p.approx ? '~' : '') + p.n + (p.u ? ' ' + p.u : '')).join(' + ');
+function rangeStr(A, B){
+  if (A.length === 1 && B.length === 1 && A[0].u.slice(0,3) === B[0].u.slice(0,3))
+    return (A[0].approx || B[0].approx ? '~' : '') + A[0].n + '–' + B[0].n + (B[0].u ? ' ' + B[0].u : '');
+  return strParts(A) + ' – ' + strParts(B);
+}
+
+function partsFor(k, g, mode){
+  const d = S.db[k] || {};
+  if (d.each && d.label) return {kind: 'count', parts: partsCount(g / d.each, d)};
+  const hasVol = !!d.cup, ml = hasVol ? g / d.cup * 236.588 : 0;
+  switch (mode){
+    case 'us-vol':    return hasVol ? {kind:'vol', parts: partsVol(ml)} : {kind:'mass', parts: partsOz(g)};
+    case 'us-wt':     return {kind:'mass', parts: partsOz(g)};
+    case 'metric-wt': return {kind:'mass', parts: partsG(g), isG: true};
+    case 'metric-vol':return hasVol ? {kind:'vol', parts: partsMl(ml)} : {kind:'mass', parts: partsG(g), isG: true};
+    default:
+      if (d.pref === 'stick' && hasVol) return {kind:'vol', parts: partsStick(g, d)};
+      if (d.pref === 'oz' || !hasVol)   return {kind:'mass', parts: partsOz(g)};
+      return {kind:'vol', parts: partsVol(ml)};
+  }
+}
+function fmtRaw(a, b, u){
+  const f = x => ['cup','tbsp','tsp'].includes(u) ? fmtFrac(x).s : trim(x, 2);
+  const unit = u === 'each' ? '' : ' ' + u;
+  return f(a) + (Math.abs(a-b) > 1e-9 ? '–' + f(b) : '') + unit;
+}
+/* lo/hi are amounts (ranges give different lo/hi). Returns {main, sec, detail} */
+function showAmt(k, lo, hi, mode, grams){
+  const bits = [], secs = []; let detail = '';
+  const isRange = hi.g - lo.g > 1e-6;
+  if (lo.g > 1e-9 || hi.g > 1e-9){
+    const A = partsFor(k, lo.g, mode), B = partsFor(k, hi.g, mode);
+    bits.push(isRange ? rangeStr(A.parts, B.parts) : strParts(B.parts));
+    if (grams && B.kind !== 'count' && mode !== 'metric-wt' && mode !== 'us-wt' && !B.isG)
+      secs.push(isRange ? rangeStr(partsG(lo.g), partsG(hi.g)) : strParts(partsG(hi.g)));
+    if (B.kind === 'count' && S.db[k] && S.db[k].detail) detail = S.db[k].detail;
+  }
+  const units = [...new Set([...Object.keys(lo.raw), ...Object.keys(hi.raw)])];
+  for (const u of units) bits.push(fmtRaw(lo.raw[u] || 0, hi.raw[u] || 0, u));
+  return {main: bits.join(' + ') || '—', sec: secs.join(' + '), detail};
+}
+function ingAmt(i, mult){
+  const q = parseQty(i.q);
+  if (!q) return null;
+  const lo = newAmt(), hi = newAmt();
+  addAmt(lo, q.lo * mult, i.u, i.k); addAmt(hi, q.hi * mult, i.u, i.k);
+  return showAmt(i.k, lo, hi, S.set.mode, S.set.grams);
+}
+const isMetric = () => S.set.mode.startsWith('metric');
+function tempFix(s){
+  if (!isMetric()) return s;
+  const c = x => Math.round((x - 32) * 5 / 9 / 5) * 5;
+  return s.replace(/(\d{3})(?:\s*[-–]\s*(\d{3}))?\s*°\s*F/g, (m, a, b) => m + ' (' + c(+a) + (b ? '–' + c(+b) : '') + '°C)');
+}
+const nameOf = k => (S.db[k] ? S.db[k].name : k);
+const shortTitle = r => r.title.replace(/\s*[(+].*$/, '');
+
+/* =====================================================================
+   Views
+   ===================================================================== */
+function cats(){
+  const out = [...ORIG.categories];
+  S.recipes.forEach(r => { if (!out.includes(r.cat)) out.push(r.cat); });
+  return out;
+}
+function dbCats(){
+  const out = [];
+  Object.values(ORIG.db).forEach(d => { if (!out.includes(d.cat)) out.push(d.cat); });
+  Object.values(S.db).forEach(d => { if (!out.includes(d.cat)) out.push(d.cat); });
+  return out;
+}
+function stepper(id, big, fid){
+  const n = S.batches[id] || 0;
+  return `<span class="stepper ${big ? 'big' : ''}">
+    <button data-act="bump" data-id="${esc(id)}" data-d="-1" aria-label="fewer batches">−</button>
+    <input type="number" min="0" step="0.5" value="${n}" data-f="batch" data-id="${esc(id)}" data-fid="${fid}" data-act="none" aria-label="batches">
+    <button data-act="bump" data-id="${esc(id)}" data-d="1" aria-label="more batches">+</button></span>`;
+}
+function totalBatchCount(){ return S.recipes.filter(r => (S.batches[r.id] || 0) > 0).length; }
+
+function renderHeader(){
+  $('#tabs').innerHTML =
+    `<button class="tab ${S.view === 'recipes' ? 'on' : ''}" data-tab="recipes">Recipes</button>
+     <button class="tab ${S.view === 'totals' ? 'on' : ''}" data-tab="totals">Shopping total<span class="cnt">${totalBatchCount()}</span></button>`;
+  $('#mode').value = S.set.mode;
+  $('#grams').checked = !!S.set.grams;
+}
+function renderWarn(){
+  $('#warn').innerHTML = canSave ? '' :
+    '<div class="warnbar">⚠️ This browser is not letting the page save your changes. Use <b>Backup &amp; export</b> to keep a copy before closing.</div>';
+}
+
+function sidebarList(){
+  const q = search.trim().toLowerCase();
+  let html = '';
+  for (const c of cats()){
+    const rs = S.recipes.filter(r => r.cat === c && (!q || r.title.toLowerCase().includes(q)));
+    if (!rs.length) continue;
+    html += `<h3>${esc(c)}</h3>`;
+    for (const r of rs){
+      const n = S.batches[r.id] || 0;
+      html += `<div class="ritem ${r.id === S.sel ? 'sel' : ''} ${n > 0 ? 'on' : ''}" data-act="sel" data-id="${esc(r.id)}">
+        <span class="rt">${esc(r.title)}</span>${stepper(r.id, false, 'sb-' + r.id)}</div>`;
+    }
+  }
+  return html || '<p class="empty">No recipes match.</p>';
+}
+
+function recipesView(){
+  const r = recipe(S.sel) || S.recipes[0];
+  return `<div class="recipes">
+    <aside class="side">
+      <input type="search" id="search" placeholder="Search recipes…" value="${esc(search)}" aria-label="search">
+      <div id="list">${sidebarList()}</div>
+      <div class="sidebtns">
+        <button class="lbtn" data-act="addrec">＋ New recipe</button>
+        <button class="lbtn" data-act="usenotebook" title="Fill in batch counts from the numbers written beside each title">Use notebook numbers</button>
+        <button class="lbtn" data-act="clearbatches">Clear batches</button>
+      </div>
+    </aside>
+    <section>${r ? (S.edit ? editCard(r) : viewCard(r)) : ''}</section>
+  </div>`;
+}
+
+function viewCard(r){
+  const n = S.batches[r.id] || 0, showScaled = n > 0 && n !== 1;
+  const groups = [];
+  r.ings.forEach(i => { if (!groups.includes(i.grp)) groups.push(i.grp); });
+  let rows = '';
+  for (const g of groups){
+    if (g) rows += `<tr class="gh"><td colspan="3">${esc(g)}</td></tr>`;
+    for (const i of r.ings.filter(x => x.grp === g)){
+      const a = ingAmt(i, 1), b = showScaled ? ingAmt(i, n) : null;
+      const cell = x => x ? esc(x.main) + (x.sec ? ` <span class="sub">(${esc(x.sec)})</span>` : '') + (x.detail ? ` <span class="sub">${esc(x.detail)}</span>` : '') : '';
+      rows += `<tr><td class="a">${a ? cell(a) : '<span class="sub">—</span>'}</td>
+        ${showScaled ? `<td class="b">${b ? cell(b) : ''}</td>` : ''}
+        <td><span class="nm">${esc(nameOf(i.k))}</span>${i.note ? ` <span class="sub">${esc(i.note)}</span>` : ''}</td></tr>`;
+    }
+  }
+  const pairs = (r.pairs || []).map(recipe).filter(Boolean)
+    .map(p => `<button class="chip" data-act="sel" data-id="${esc(p.id)}">${esc(p.title)} →</button>`).join('');
+  return `<article class="card">
+    <div class="card-top">
+      <div>
+        <div class="cat">${esc(r.cat)}</div>
+        <h2>${esc(r.title)}</h2>
+        <div class="src">${r.src ? 'Notebook photo ' + esc(r.src) : ''}${r.margin != null ? ` · number in margin: <b>${esc(r.margin)}</b>` : ''}</div>
+      </div>
+      <div class="batchbox"><div class="lbl">Batches to make</div>${stepper(r.id, true, 'card-batch')}
+        <div class="hint">${n > 0 ? (n === 1 ? 'one batch as written' : 'amounts below are scaled') : 'set to see scaled amounts'}</div></div>
+    </div>
+    <div class="actions noprint">
+      <button class="btn pri" data-act="edit">✎ Edit / correct</button>
+      <button class="btn" data-act="dup">Duplicate</button>
+      <button class="btn" data-act="print">Print</button>
+    </div>
+    ${pairs ? `<div class="noprint">Goes with: ${pairs}</div>` : ''}
+    ${r.notes ? `<div class="note">${esc(r.notes)}</div>` : ''}
+    <div class="sec">Ingredients</div>
+    ${r.ings.length ? `<table class="ings"><thead><tr><th>Per batch</th>${showScaled ? `<th>× ${esc(n)} batches</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
+                    : '<p class="empty">No ingredients yet.</p>'}
+    <div class="sec">Steps</div>
+    ${r.steps.length ? `<ol class="steps">${r.steps.map(s => `<li>${esc(tempFix(s))}</li>`).join('')}</ol>`
+                     : '<p class="empty">No steps written in the notebook.</p>'}
+  </article>`;
+}
+
+function editCard(r){
+  const unitOpts = sel => ['cup','tbsp','tsp','pinch','stick','ml','g','oz','lb','each'].map(u =>
+    `<option value="${u}" ${u === sel ? 'selected' : ''}>${u === 'each' ? 'each / box / can' : u}</option>`).join('');
+  const rows = r.ings.map((i, ix) => `<div class="erow" data-i="${ix}">
+      <input data-f="ing.q" data-i="${ix}" value="${esc(i.q)}" placeholder="1 1/2" class="${i.q && !parseQty(i.q) ? 'bad' : ''}" aria-label="quantity">
+      <select data-f="ing.u" data-i="${ix}" aria-label="unit">${unitOpts(i.u)}</select>
+      <input data-f="ing.k" data-i="${ix}" list="dl-ing" value="${esc(nameOf(i.k))}" aria-label="ingredient">
+      <input data-f="ing.eq" data-i="${ix}" value="${esc(i.eq)}" placeholder="also written as" aria-label="also written as">
+      <input data-f="ing.note" data-i="${ix}" value="${esc(i.note)}" placeholder="note (melted…)" aria-label="note">
+      <input data-f="ing.grp" data-i="${ix}" list="dl-grp" value="${esc(i.grp)}" placeholder="wet / dry…" aria-label="group">
+      <span class="tools"><button data-act="ing-up" data-i="${ix}" title="move up">↑</button><button data-act="ing-down" data-i="${ix}" title="move down">↓</button><button data-act="ing-del" data-i="${ix}" title="remove">✕</button></span>
+    </div>`).join('');
+  const hasOrig = !!origRecipe(r.id);
+  return `<article class="card">
+    <div class="cat">Editing</div>
+    <div class="f"><label>Title</label><input data-f="title" value="${esc(r.title)}"></div>
+    <div class="row2">
+      <div class="f"><label>Category</label><select data-f="cat">${cats().map(c => `<option ${c === r.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="f"><label>Number in margin</label><input data-f="margin" value="${esc(r.margin == null ? '' : r.margin)}" placeholder="optional"></div>
+      <div class="f"><label>Notebook photo</label><input data-f="src" value="${esc(r.src || '')}"></div>
+    </div>
+    <div class="f"><label>Notes</label><input data-f="notes" value="${esc(r.notes)}" placeholder="anything to remember about this recipe"></div>
+    <div class="sec">Ingredients</div>
+    <p class="sub" style="margin:.2rem 0">Quantity can be <code>1 1/2</code>, <code>0.75</code> or a range like <code>4-5</code>. Leave it blank for “to taste / for dusting”. “Also written as” is just for reference (e.g. <i>1 stick</i> or <i>191 g</i>) and is not used in any math.</p>
+    <div class="ehead"><span>Qty</span><span>Unit</span><span>Ingredient</span><span>Also written as</span><span>Note</span><span>Group</span><span></span></div>
+    ${rows}
+    <p><button class="btn" data-act="ing-add">＋ Add ingredient</button></p>
+    <div class="f"><label>Steps (one per line)</label><textarea data-f="steps">${esc(r.steps.join('\n'))}</textarea></div>
+    <datalist id="dl-ing">${Object.values(S.db).map(d => `<option value="${esc(d.name)}">`).join('')}</datalist>
+    <datalist id="dl-grp"><option value="wet"><option value="dry"><option value="rolling"><option value="topping"></datalist>
+    <div class="actions">
+      <button class="btn pri" data-act="edit">✓ Done</button>
+      ${hasOrig ? '<button class="btn" data-act="resetrec">Restore original transcription</button>' : ''}
+      <button class="btn danger" data-act="del">Delete recipe</button>
+    </div>
+  </article>`;
+}
+
+function computeTotals(){
+  const T = {}, none = [], making = [];
+  for (const r of S.recipes){
+    const n = S.batches[r.id] || 0;
+    if (!(n > 0)) continue;
+    making.push({r, n});
+    for (const i of r.ings){
+      const q = parseQty(i.q);
+      if (!q){ none.push({r, i}); continue; }
+      const t = T[i.k] || (T[i.k] = {lo: newAmt(), hi: newAmt(), uses: []});
+      addAmt(t.lo, q.lo * n, i.u, i.k); addAmt(t.hi, q.hi * n, i.u, i.k);
+      t.uses.push({r, n, i});
+    }
+  }
+  return {T, none, making};
+}
+
+function totalsView(){
+  const {T, none, making} = computeTotals();
+  if (!making.length){
+    return `<div class="totals"><h2>Shopping total</h2>
+      <p class="empty">Nothing to add up yet. Go to <b>Recipes</b> and set how many batches of each you want to make
+      — or <button class="lbtn" data-act="usenotebook">use the numbers from the notebook margins</button>.</p></div>`;
+  }
+  let html = `<div class="totals"><h2>Shopping total</h2>
+    <div class="sub">Everything you need to make:</div>
+    <div class="making">${making.map(m => `<span class="mk"><span>${esc(shortTitle(m.r))}</span>${stepper(m.r.id, false, 'mk-' + m.r.id)}</span>`).join('')}</div>
+    <div class="actions noprint"><button class="btn" data-act="copylist">Copy list</button><button class="btn" data-act="print">Print</button><button class="btn" data-act="uncheck">Uncheck all</button></div>`;
+  for (const c of dbCats()){
+    const keys = Object.keys(T).filter(k => (S.db[k] || {}).cat === c).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    if (!keys.length) continue;
+    html += `<div class="cathead">${esc(c)}</div>`;
+    for (const k of keys){
+      const t = T[k], a = showAmt(k, t.lo, t.hi, S.set.mode, S.set.grams);
+      const uses = t.uses.map(u => {
+        const x = ingAmt(u.i, u.n); return `${esc(shortTitle(u.r))}${u.n !== 1 ? ' ×' + esc(u.n) : ''}${x ? ' (' + esc(x.main) + ')' : ''}`;
+      }).join(' · ');
+      html += `<div class="trow ${S.checked[k] ? 'done' : ''}">
+        <input type="checkbox" data-f="chk" data-k="${esc(k)}" ${S.checked[k] ? 'checked' : ''} aria-label="got it">
+        <span class="amt">${esc(a.main)}${a.sec ? ` <span class="sec">(${esc(a.sec)})</span>` : ''}${a.detail ? ` <span class="sec">${esc(a.detail)}</span>` : ''}</span>
+        <span class="what"><span class="nm">${esc(nameOf(k))}</span><span class="uses">${uses}</span></span></div>`;
+    }
+  }
+  if (none.length){
+    const by = {};
+    none.forEach(x => (by[x.i.k] = by[x.i.k] || []).push(shortTitle(x.r) + (x.i.note ? ' – ' + x.i.note : '')));
+    html += `<div class="also"><b>Also needed (no amount written in the notebook):</b><br>${Object.keys(by).map(k => `${esc(nameOf(k))} <span class="sub">for ${esc(by[k].join('; '))}</span>`).join('<br>')}</div>`;
+  }
+  return html + '</div>';
+}
+
+let focusSnap = null;
+function render(){
+  const ae = document.activeElement;
+  focusSnap = ae && ae.dataset && ae.dataset.fid ? {fid: ae.dataset.fid, s: ae.selectionStart, e: ae.selectionEnd} : null;
+  const sideEl = document.querySelector('.side'), sideTop = sideEl ? sideEl.scrollTop : 0;
+  renderHeader(); renderWarn();
+  $('#app').innerHTML = S.view === 'recipes' ? recipesView() : totalsView();
+  const ns = document.querySelector('.side');
+  if (ns){
+    ns.scrollTop = sideTop;   // keep the list where it was
+    const cur = ns.querySelector('.ritem.sel');   // only scroll if the selection is out of view
+    if (cur){
+      const a = cur.getBoundingClientRect(), b = ns.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) cur.scrollIntoView({block: 'nearest'});
+    }
+  }
+  if (focusSnap){
+    const el = document.querySelector(`[data-fid="${focusSnap.fid}"]`);
+    if (el){ el.focus(); try { el.setSelectionRange(focusSnap.s, focusSnap.e); } catch(e){} }
+  }
+}
+function refreshSide(){ const l = $('#list'); if (l) l.innerHTML = sidebarList(); renderHeader(); }
+let rtimer = null;
+const renderSoon = () => { clearTimeout(rtimer); rtimer = setTimeout(render, 350); };
+
+/* =====================================================================
+   Actions
+   ===================================================================== */
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: type || 'text/plain'}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function copyText(text){
+  const done = () => toast('Copied to clipboard');
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e) { toast('Could not copy'); } ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+function shoppingText(){
+  const {T, none, making} = computeTotals();
+  const L = ['Shopping list', '', 'Making: ' + making.map(m => shortTitle(m.r) + (m.n !== 1 ? ' ×' + m.n : '')).join(', '), ''];
+  for (const c of dbCats()){
+    const keys = Object.keys(T).filter(k => (S.db[k] || {}).cat === c).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    if (!keys.length) continue;
+    L.push(c.toUpperCase());
+    keys.forEach(k => { const a = showAmt(k, T[k].lo, T[k].hi, S.set.mode, S.set.grams);
+      L.push(`[ ] ${a.main}${a.sec ? ' (' + a.sec + ')' : ''}${a.detail ? ' ' + a.detail : ''} ${nameOf(k)}`); });
+    L.push('');
+  }
+  if (none.length) L.push('ALSO (no amount written): ' + [...new Set(none.map(x => nameOf(x.i.k)))].join(', '));
+  return L.join('\n');
+}
+
+/* ---- markdown export (same layout as recipes.md) ---- */
+function mdLine(i){
+  const d = S.db[i.k] || {name: i.k}, parts = [], q = parseQty(i.q), v = q ? q.hi : 0;
+  if (i.q){
+    parts.push(i.q);
+    if (i.u === 'each'){ if (d.label && d.label[0]) parts.push(v <= 1 ? d.label[0] : d.label[1]); }
+    else if (i.u === 'pinch') parts.push(v > 1 ? 'pinches' : 'pinch');
+    else parts.push((i.u === 'cup' || i.u === 'stick') && v > 1 ? i.u + 's' : i.u);
+  }
+  parts.push(d.name);
+  return '- ' + parts.join(' ') + (i.eq ? ` (${i.eq})` : '') + (i.note ? `, ${i.note}` : '');
+}
+function toMarkdown(){
+  const out = ['# Cookie Recipes', ''];
+  for (const c of cats()){
+    const rs = S.recipes.filter(r => r.cat === c); if (!rs.length) continue;
+    out.push('## ' + c, '');
+    for (const r of rs){
+      out.push('### ' + r.title, '');
+      const meta = []; if (r.margin != null && r.margin !== '') meta.push('Notebook margin: ' + r.margin); if (r.src) meta.push('Photo: ' + r.src);
+      if (meta.length) out.push('*' + meta.join(' · ') + '*', '');
+      const pr = (r.pairs || []).map(recipe).filter(Boolean); if (pr.length) out.push('Pairs with: ' + pr.map(p => p.title).join(', '), '');
+      const gs = []; r.ings.forEach(i => { if (!gs.includes(i.grp)) gs.push(i.grp); });
+      for (const g of gs){
+        if (g) out.push(`**${g[0].toUpperCase() + g.slice(1)}**`, '');
+        r.ings.filter(i => i.grp === g).forEach(i => out.push(mdLine(i))); out.push('');
+      }
+      if (r.steps.length){ out.push('**Steps**', ''); r.steps.forEach((s, n) => out.push(`${n+1}. ${s}`)); out.push(''); }
+      if (r.notes) out.push('> ' + r.notes, '');
+    }
+  }
+  return out.join('\n').replace(/\n+$/, '\n');
+}
+
+function keyForName(name){
+  const n = name.trim().toLowerCase();
+  if (!n) return null;
+  for (const k in S.db) if (S.db[k].name.toLowerCase() === n) return k;
+  const k = 'x_' + n.replace(/[^a-z0-9]+/g, '_');
+  if (!S.db[k]) S.db[k] = {name: name.trim(), cat: 'Other', cup: null, each: null};
+  return k;
+}
+
+function act(a, ds){
+  const r = recipe(S.sel);
+  switch (a){
+    case 'none': return;
+    case 'sel': S.sel = ds.id; S.edit = false; save(); render(); window.scrollTo({top: 0}); return;
+    case 'bump': {
+      const cur = S.batches[ds.id] || 0, nv = Math.max(0, (+ds.d > 0 ? Math.floor(cur) : Math.ceil(cur)) + +ds.d);
+      if (nv) S.batches[ds.id] = nv; else delete S.batches[ds.id];
+      save(); render(); return;
+    }
+    case 'edit': S.edit = !S.edit; save(); render(); return;
+    case 'print': window.print(); return;
+    case 'dup': {
+      const c = clone(r); c.id = 'r' + Date.now(); c.title += ' (copy)'; c.pairs = [];
+      const ix = S.recipes.indexOf(r); S.recipes.splice(ix + 1, 0, c); S.sel = c.id; S.edit = true; save(); render(); return;
+    }
+    case 'addrec': {
+      const c = {id: 'r' + Date.now(), title: 'New recipe', cat: 'Cookies', margin: null, src: '', pairs: [], notes: '',
+                 ings: [{q:'', u:'cup', k:'flour', eq:'', note:'', grp:'dry'}], steps: []};
+      S.recipes.push(c); S.sel = c.id; S.edit = true; S.view = 'recipes'; search = ''; save(); render(); return;
+    }
+    case 'del':
+      if (confirm(`Delete “${r.title}”? This can't be undone (unless you have a backup).`)){
+        S.recipes = S.recipes.filter(x => x !== r); delete S.batches[r.id];
+        S.sel = (S.recipes[0] || {}).id; S.edit = false; save(); render();
+      } return;
+    case 'resetrec':
+      if (confirm('Replace this recipe with the original transcription? Your corrections to it will be lost.')){
+        S.recipes[S.recipes.indexOf(r)] = clone(origRecipe(r.id)); save(); render();
+      } return;
+    case 'ing-add': { const last = r.ings[r.ings.length - 1];
+      r.ings.push({q:'', u:'cup', k:'flour', eq:'', note:'', grp: last ? last.grp : ''}); save(); render(); return; }
+    case 'ing-del': r.ings.splice(+ds.i, 1); save(); render(); return;
+    case 'ing-up': { const i = +ds.i; if (i > 0){ [r.ings[i-1], r.ings[i]] = [r.ings[i], r.ings[i-1]]; save(); render(); } return; }
+    case 'ing-down': { const i = +ds.i; if (i < r.ings.length - 1){ [r.ings[i+1], r.ings[i]] = [r.ings[i], r.ings[i+1]]; save(); render(); } return; }
+    case 'usenotebook': {
+      if (Object.keys(S.batches).length && !confirm('Replace your current batch counts with the numbers written in the notebook margins?')) return;
+      S.batches = {}; S.recipes.forEach(x => { const m = parseFloat(x.margin); if (m > 0) S.batches[x.id] = m; });
+      save(); render(); toast('Batch counts filled in from the notebook'); return;
+    }
+    case 'clearbatches': S.batches = {}; save(); render(); return;
+    case 'copylist': copyText(shoppingText()); return;
+    case 'uncheck': S.checked = {}; save(); render(); return;
+  }
+}
+
+function field(t, committed){
+  const f = t.dataset.f, r = recipe(S.sel);
+  if (f === 'batch'){
+    const v = parseFloat(t.value), id = t.dataset.id;
+    if (v > 0) S.batches[id] = v; else delete S.batches[id];
+    save(); renderSoon(); return;
+  }
+  if (f === 'chk'){ S.checked[t.dataset.k] = t.checked; save(); render(); return; }
+  if (!r) return;
+  const i = t.dataset.i != null ? r.ings[+t.dataset.i] : null;
+  switch (f){
+    case 'title': r.title = t.value; break;
+    case 'cat': r.cat = t.value; break;
+    case 'margin': r.margin = t.value.trim() === '' ? null : t.value.trim(); break;
+    case 'src': r.src = t.value; break;
+    case 'notes': r.notes = t.value; break;
+    case 'steps': r.steps = t.value.split('\n').map(s => s.trim()).filter(Boolean); break;
+    case 'ing.q': i.q = t.value; t.classList.toggle('bad', !!t.value.trim() && !parseQty(t.value)); break;
+    case 'ing.u': i.u = t.value; break;
+    case 'ing.k': if (committed){ const k = keyForName(t.value); if (k) i.k = k; } break;
+    case 'ing.eq': i.eq = t.value; break;
+    case 'ing.note': i.note = t.value; break;
+    case 'ing.grp': i.grp = t.value.trim(); break;
+  }
+  save();
+  if (committed && (f === 'title' || f === 'cat')) refreshSide();
+}
+
+/* =====================================================================
+   Wiring
+   ===================================================================== */
+const app = $('#app');
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (t) act(t.dataset.act, t.dataset);
+});
+app.addEventListener('input', e => {
+  const t = e.target.closest('[data-f]');
+  if (t && t.dataset.f !== 'chk' && t.tagName !== 'SELECT') field(t, false);
+  if (e.target.id === 'search'){ search = e.target.value; $('#list').innerHTML = sidebarList(); }
+});
+app.addEventListener('change', e => {
+  const t = e.target.closest('[data-f]');
+  if (t) field(t, true);
+});
+$('#tabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (!t) return;
+  S.view = t.dataset.tab; save(); render(); window.scrollTo({top: 0});
+});
+$('#mode').addEventListener('change', e => { S.set.mode = e.target.value; save(); render(); });
+$('#grams').addEventListener('change', e => { S.set.grams = e.target.checked; save(); render(); });
+
+document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+$('#btn-conv').addEventListener('click', () => {
+  const keys = Object.keys(S.db).sort((a, b) => dbCats().indexOf(S.db[a].cat) - dbCats().indexOf(S.db[b].cat) || S.db[a].name.localeCompare(S.db[b].name));
+  $('#convgrid').innerHTML = '<span class="h">Ingredient</span><span class="h">Group</span><span class="h">g per cup</span><span class="h">g each</span>' +
+    keys.map(k => { const d = S.db[k]; return `<span>${esc(d.name)}</span><span class="sub">${esc(d.cat)}</span>
+      <input type="number" min="0" step="1" value="${d.cup == null ? '' : d.cup}" data-ck="${esc(k)}" data-cf="cup" placeholder="—">
+      <input type="number" min="0" step="1" value="${d.each == null ? '' : d.each}" data-ck="${esc(k)}" data-cf="each" placeholder="—">`; }).join('');
+  $('#dlg-conv').showModal();
+});
+$('#convgrid').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.ck) return;
+  const v = parseFloat(t.value); S.db[t.dataset.ck][t.dataset.cf] = v > 0 ? v : null; save(); render(); toast('Updated');
+});
+$('#dlg-conv').addEventListener('close', render);
+
+$('#btn-backup').addEventListener('click', () => $('#dlg-backup').showModal());
+$('#b-json').addEventListener('click', () => {
+  const c = Object.assign({}, S); delete c.edit;
+  download('cookie-book-backup.json', JSON.stringify(c, null, 1), 'application/json');
+});
+$('#b-md').addEventListener('click', () => download('recipes.md', toMarkdown(), 'text/markdown'));
+$('#b-import').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const o = JSON.parse(rd.result);
+      if (!Array.isArray(o.recipes) || !o.db) throw new Error('bad');
+      S = Object.assign(freshState(), o); S.edit = false; save(); render(); $('#dlg-backup').close(); toast('Backup restored');
+    } catch(err){ alert('That file does not look like a Cookie Book backup.'); }
+  };
+  rd.readAsText(f); e.target.value = '';
+});
+$('#b-reset').addEventListener('click', () => {
+  if (confirm('Throw away ALL your corrections and batch counts and go back to the original transcription?')){
+    S = freshState(); S.edit = false; save(); render(); $('#dlg-backup').close(); toast('Reset to the original');
+  }
+});
+
+render();
+</script>
+</body>
+</html>
