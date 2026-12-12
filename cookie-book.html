@@ -176,6 +176,7 @@ dialog p{margin:.4rem 0;font-size:.93rem}
   <div class="dbtns">
     <button class="btn" id="b-json">⬇ Download a backup of everything (.json)</button>
     <button class="btn" id="b-import">⬆ Restore from a backup file…</button>
+    <button class="btn" id="b-send">✉ Send my corrections to be added to the book…</button>
     <button class="btn" id="b-md">⬇ Download all recipes as markdown (.md)</button>
     <button class="btn danger" id="b-reset">Start over with the original transcription…</button>
   </div>
@@ -197,13 +198,38 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 let canSave = true;
 
 function freshState(){
-  return {recipes: clone(ORIG.recipes), db: clone(ORIG.db), batches: {}, checked: {},
+  return {recipes: clone(ORIG.recipes), db: clone(ORIG.db), snap: {recipes: clone(ORIG.recipes), db: clone(ORIG.db)}, batches: {}, checked: {},
           set: {mode: 'smart', grams: true}, sel: ORIG.recipes[0].id, view: 'recipes'};
 }
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { canSave = false; }
 if (!S || !Array.isArray(S.recipes) || !S.db) S = freshState();
 S.edit = false;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/* When the site ships updated recipes (e.g. a merged correction), pull them into this saved copy,
+   but never overwrite a recipe she has changed herself. */
+function migrate(){
+  const now = {recipes: ORIG.recipes, db: ORIG.db}, old = S.snap;
+  if (old && !same(old, now)){
+    const oldR = id => old.recipes.find(r => r.id === id);
+    for (const o of ORIG.recipes){
+      const mine = S.recipes.findIndex(r => r.id === o.id), was = oldR(o.id);
+      if (mine < 0){ if (!was) S.recipes.push(clone(o)); }
+      else if (was && same(S.recipes[mine], was)) S.recipes[mine] = clone(o);
+    }
+    for (const was of old.recipes){
+      if (ORIG.recipes.some(o => o.id === was.id)) continue;
+      const mine = S.recipes.findIndex(r => r.id === was.id);
+      if (mine >= 0 && same(S.recipes[mine], was)) S.recipes.splice(mine, 1);
+    }
+    for (const k in ORIG.db){
+      if (!S.db[k]) S.db[k] = clone(ORIG.db[k]);
+      else if (old.db[k] && same(S.db[k], old.db[k])) S.db[k] = clone(ORIG.db[k]);
+    }
+    if (!recipe(S.sel)) S.sel = (S.recipes[0] || {}).id;
+  }
+  S.snap = {recipes: clone(ORIG.recipes), db: clone(ORIG.db)};
+}
 let search = '';
 let saveTimer = null;
 function save(){
@@ -215,6 +241,7 @@ function save(){
 }
 const recipe = id => S.recipes.find(r => r.id === id);
 const origRecipe = id => ORIG.recipes.find(r => r.id === id);
+migrate(); save();
 
 /* =====================================================================
    Quantities and conversion
@@ -449,6 +476,7 @@ function recipesView(){
         <button class="lbtn" data-act="addrec">＋ New recipe</button>
         <button class="lbtn" data-act="usenotebook" title="Fill in batch counts from the numbers written beside each title">Use notebook numbers</button>
         <button class="lbtn" data-act="clearbatches">Clear batches</button>
+        <button class="lbtn" data-act="sendcorr" title="Send your corrections to be added to the book for good">✉ Send corrections</button>
       </div>
     </aside>
     <section>${r ? (S.edit ? editCard(r) : viewCard(r)) : ''}</section>
@@ -731,6 +759,7 @@ function act(a, ds){
       S.batches = {}; S.recipes.forEach(x => { const m = parseFloat(x.margin); if (m > 0) S.batches[x.id] = m; });
       save(); render(); toast('Batch counts filled in from the notebook'); return;
     }
+    case 'sendcorr': sendCorrections(); return;
     case 'clearbatches': S.batches = {}; save(); render(); return;
     case 'copylist': copyText(shoppingText()); return;
     case 'uncheck': S.checked = {}; save(); render(); return;
@@ -806,6 +835,54 @@ $('#convgrid').addEventListener('change', e => {
 });
 $('#dlg-conv').addEventListener('close', render);
 
+/* =====================================================================
+   Sending corrections: becomes a GitHub issue that a workflow turns into a pull request
+   ===================================================================== */
+const REPO = 'jcapriot/cookie-book';
+function pendingCorrections(){
+  const c = {recipes: {}, removed: [], db: {}};
+  for (const r of S.recipes){ const o = origRecipe(r.id); if (!o || !same(o, r)) c.recipes[r.id] = r; }
+  for (const o of ORIG.recipes) if (!recipe(o.id)) c.removed.push(o.id);
+  for (const k in S.db) if (!same(S.db[k], ORIG.db[k])) c.db[k] = S.db[k];
+  return c;
+}
+function describeCorrections(c){
+  const ing = (i, db) => [i.q, i.u === 'each' ? '' : i.u, (db[i.k] || {name: i.k}).name, i.eq ? `(${i.eq})` : '', i.note ? `- ${i.note}` : '']
+    .filter(Boolean).join(' ');
+  const out = [];
+  for (const id in c.recipes){
+    const r = c.recipes[id], o = origRecipe(id);
+    if (!o){ out.push(`### New recipe: ${r.title}`, `${r.ings.length} ingredients, ${r.steps.length} steps`, ''); continue; }
+    out.push(`### ${o.title}`); const mark = out.length;
+    for (const f of ['title','cat','margin','src','notes']) if ((o[f] || '') !== (r[f] || '')) out.push(`- ${f}: "${o[f] ?? ''}" -> "${r[f] ?? ''}"`);
+    if (!same(o.steps, r.steps)) out.push(`- steps changed (${o.steps.length} -> ${r.steps.length})`);
+    const a = o.ings.map(i => ing(i, ORIG.db)), b = r.ings.map(i => ing(i, S.db));
+    a.filter(x => !b.includes(x)).forEach(x => out.push(`- removed: ${x}`));
+    b.filter(x => !a.includes(x)).forEach(x => out.push(`- now: ${x}`));
+    if (out.length === mark && !same(o, r)) out.push('- other changes (ingredient order, groups or pairings)');
+    out.push('');
+  }
+  for (const id of c.removed) out.push(`### Deleted: ${(origRecipe(id) || {}).title || id}`, '');
+  const dk = Object.keys(c.db);
+  if (dk.length) out.push('### Ingredient conversions', ...dk.map(k => `- ${c.db[k].name}: ${c.db[k].cup ?? '-'} g/cup, ${c.db[k].each ?? '-'} g each`), '');
+  return out.join('\n').trim();
+}
+function sendCorrections(){
+  const c = pendingCorrections();
+  if (!Object.keys(c.recipes).length && !c.removed.length && !Object.keys(c.db).length){ toast('No corrections to send yet.'); return; }
+  const body = 'Corrections sent from the Cookie Book page. Just press **Submit new issue** - a pull request will be made from this.\n\n' +
+    describeCorrections(c) + '\n\n<!-- corrections-json -->\n```json\n' + JSON.stringify(c) + '\n```\n<!-- /corrections-json -->\n';
+  const title = 'Recipe corrections';
+  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  if (url.length < 7500){ window.open(url, '_blank', 'noopener'); toast('Opening GitHub - press “Submit new issue”.'); return; }
+  const go = () => { window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}`, '_blank', 'noopener'); };
+  (navigator.clipboard ? navigator.clipboard.writeText(body) : Promise.reject()).then(() => {
+    alert('You have a lot of corrections, so they are too big to send in a link.\n\nThey have been copied. On the GitHub page that opens, click in the big text box, paste (Ctrl+V or Cmd+V), then press “Submit new issue”.');
+    go();
+  }).catch(() => { download('recipe-corrections.txt', body, 'text/plain'); alert('Could not copy automatically. A file was downloaded: open it, copy everything, and paste it into the GitHub page that opens next.'); go(); });
+}
+$('#b-send').addEventListener('click', () => { $('#dlg-backup').close(); sendCorrections(); });
+
 $('#btn-backup').addEventListener('click', () => $('#dlg-backup').showModal());
 $('#b-json').addEventListener('click', () => {
   const c = Object.assign({}, S); delete c.edit;
@@ -820,7 +897,7 @@ $('#file').addEventListener('change', e => {
     try {
       const o = JSON.parse(rd.result);
       if (!Array.isArray(o.recipes) || !o.db) throw new Error('bad');
-      S = Object.assign(freshState(), o); S.edit = false; save(); render(); $('#dlg-backup').close(); toast('Backup restored');
+      S = Object.assign(freshState(), o); S.edit = false; migrate(); save(); render(); $('#dlg-backup').close(); toast('Backup restored');
     } catch(err){ alert('That file does not look like a Cookie Book backup.'); }
   };
   rd.readAsText(f); e.target.value = '';

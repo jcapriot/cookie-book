@@ -1,0 +1,61 @@
+name: Recipe corrections
+
+# When a "Recipe corrections" issue is opened from the Cookie Book page, apply it
+# to src/corrections.json, rebuild the site files, and open a pull request to review.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  apply:
+    if: startsWith(github.event.issue.title, 'Recipe corrections')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the corrections
+        id: apply
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set +e
+          python3 scripts/apply_corrections.py > result.txt
+          code=$?
+          echo "ok=$([ $code -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Tell her it didn't work
+        if: steps.apply.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file result.txt
+
+      - name: Rebuild and open a pull request
+        if: steps.apply.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          python3 build.py
+          branch="corrections/issue-$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/corrections.json recipes.md cookie-book.html index.html
+          git commit -m "Apply recipe corrections from issue #$ISSUE"
+          git push origin "$branch"
+          {
+            echo "Applies the corrections sent in #$ISSUE."
+            echo
+            cat result.txt
+            echo
+            echo "Merging this updates the site. Closes #$ISSUE."
+          } > pr.md
+          gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main \
+            --title "Recipe corrections (#$ISSUE)" --body-file pr.md

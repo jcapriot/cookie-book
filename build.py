@@ -13,6 +13,30 @@ sys.path.insert(0, str(ROOT / "src"))
 from recipes import CATEGORY_ORDER, DB, RECIPES  # noqa: E402
 
 
+def apply_corrections():
+    """Layer src/corrections.json (merged from reviewed correction PRs) on top of recipes.py."""
+    path = ROOT / "src" / "corrections.json"
+    if not path.exists():
+        return
+    c = json.loads(path.read_text())
+    DB.update(c.get("db", {}))
+    gone = set(c.get("removed", []))
+    RECIPES[:] = [r for r in RECIPES if r["id"] not in gone]
+    index = {r["id"]: n for n, r in enumerate(RECIPES)}
+    for rid, r in c.get("recipes", {}).items():
+        if rid in index:
+            RECIPES[index[rid]] = r
+        else:
+            RECIPES.append(r)
+    for r in RECIPES:
+        r["pairs"] = [p for p in r.get("pairs", []) if p not in gone]
+        if r["cat"] not in CATEGORY_ORDER:
+            CATEGORY_ORDER.append(r["cat"])
+
+
+apply_corrections()
+
+
 def qty_value(q):
     """Numeric value of a quantity string (upper end of a range)."""
     last = re.split(r"\s*-\s*", q.strip())[-1]
@@ -73,10 +97,12 @@ def markdown():
             meta = []
             if r["margin"] is not None:
                 meta.append(f"Notebook margin: {r['margin']}")
-            meta.append(f"Photo: {r['src']}")
-            out += ["*" + " · ".join(meta) + "*", ""]
+            if r["src"]:
+                meta.append(f"Photo: {r['src']}")
+            if meta:
+                out += ["*" + " · ".join(meta) + "*", ""]
             if r["pairs"]:
-                out += ["Pairs with: " + ", ".join(by_id[p]["title"] for p in r["pairs"]), ""]
+                out += ["Pairs with: " + ", ".join(by_id[p]["title"] for p in r["pairs"] if p in by_id), ""]
             groups = []
             for i in r["ings"]:
                 if i["grp"] not in groups:
